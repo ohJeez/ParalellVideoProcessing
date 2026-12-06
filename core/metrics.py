@@ -24,10 +24,11 @@ def _ratio(a: float, b: float) -> float | None:
 
 def compare(seq: ProcessingResult, par: ProcessingResult) -> Comparison:
     speedup = _ratio(seq.process_time, par.process_time)
+    efficiency = (speedup / par.workers * 100) if (speedup is not None and par.workers > 0) else None
     return Comparison(
         workers=par.workers,
         speedup=speedup,
-        efficiency=(speedup / par.workers * 100) if speedup is not None else None,
+        efficiency=efficiency,
         improvement=((seq.process_time - par.process_time) / seq.process_time * 100) if seq.process_time > 0 else None,
         end_to_end_speedup=_ratio(seq.total_time, par.total_time),
         same_frames=seq.frames == par.frames,

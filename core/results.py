@@ -25,3 +25,4 @@ class ProcessingResult:
     codec: str = "mp4v"
     warnings: list[str] = field(default_factory=list)
     worker_stats: list[dict] = field(default_factory=list)
+    batch_events: list[dict] = field(default_factory=list)

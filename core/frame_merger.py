@@ -41,7 +41,19 @@ def find_ffmpeg() -> str | None:
 
         return imageio_ffmpeg.get_ffmpeg_exe()
     except Exception:
-        return None
+        pass
+    # Fallback: check project .venv in case Streamlit was launched from a global Python without imageio-ffmpeg
+    import glob
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    patterns = [
+        os.path.join(root, ".venv", "Lib", "site-packages", "imageio_ffmpeg", "binaries", "ffmpeg*.exe"),
+        os.path.join(root, ".venv", "lib", "python*", "site-packages", "imageio_ffmpeg", "binaries", "ffmpeg*"),
+    ]
+    for pat in patterns:
+        matches = sorted(glob.glob(pat))
+        if matches and os.path.isfile(matches[0]):
+            return matches[0]
+    return None
 
 
 @dataclass
@@ -106,6 +118,17 @@ class VideoEncoder:
             cmd += ["-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2", "-c:v", "libx264", "-preset", "veryfast",
                     "-crf", str(self.crf), "-pix_fmt", "yuv420p", "-movflags", "+faststart", self.out_path]
             proc = subprocess.run(cmd, capture_output=True, text=True)
+            if proc.returncode != 0 and self.audio_source:
+                # Retry H.264 video-only if audio stream muxing failed
+                video_only_cmd = [
+                    ffmpeg, "-y", "-loglevel", "error", "-i", self.raw_path,
+                    "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2", "-c:v", "libx264", "-preset", "veryfast",
+                    "-crf", str(self.crf), "-pix_fmt", "yuv420p", "-movflags", "+faststart", self.out_path,
+                ]
+                proc2 = subprocess.run(video_only_cmd, capture_output=True, text=True)
+                if proc2.returncode == 0:
+                    warnings.append("Audio track could not be muxed; saved H.264 video without audio.")
+                    proc = proc2
             if proc.returncode == 0:
                 codec = "h264"
                 os.remove(self.raw_path)
