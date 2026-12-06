@@ -1,0 +1,8 @@
+streamlit>=1.40
+opencv-python-headless>=4.8
+numpy>=1.24
+pandas>=2.0
+altair>=5.0              # comparison charts (installed with Streamlit anyway)
+pillow>=10.1
+imageio-ffmpeg>=0.5      # bundles an ffmpeg binary (H.264 + audio) if none is installed
+pytest>=8.0              # only needed for tests/
